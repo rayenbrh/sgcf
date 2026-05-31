@@ -79,7 +79,7 @@ export function AdminTypeNewPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="ct-decl" className="block text-sm font-medium text-content-primary">
-                    Déclaration (€)
+                    Déclaration (TND)
                   </label>
                   <Input
                     id="ct-decl"
@@ -91,7 +91,7 @@ export function AdminTypeNewPage() {
                 </div>
                 <div>
                   <label htmlFor="ct-bal" className="block text-sm font-medium text-content-primary">
-                    Bilan (€)
+                    Bilan (TND)
                   </label>
                   <Input
                     id="ct-bal"
@@ -119,7 +119,7 @@ export function AdminTypeNewPage() {
                 <strong>{name}</strong> — {description}
               </p>
               <p className="text-sm text-content-muted">
-                Déclaration : {declAmount} € — Bilan : {bilanAmount} €
+                Déclaration : {declAmount} TND — Bilan : {bilanAmount} TND
               </p>
               <div className="mt-4 flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setStep(2)} disabled={submitting}>

@@ -42,6 +42,11 @@ export function DueItemsPage() {
   const [dueItems, setDueItems] = useState<ApiDueItem[]>([])
   const [companies, setCompanies] = useState<CompanyMini[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const pageSize = 100
   const [filterStatus, setFilterStatus] = useState('')
   const [filterCompany, setFilterCompany] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -55,9 +60,10 @@ export function DueItemsPage() {
 
   const load = useCallback(() => {
     setLoading(true)
+    setLoadError(null)
     const params: Record<string, string | number | undefined> = {
-      page: 1,
-      limit: 100,
+      page,
+      limit: pageSize,
     }
     if (filterStatus) {
       params.status = filterStatus
@@ -67,17 +73,32 @@ export function DueItemsPage() {
     }
     void Promise.all([
       api.get<ApiDueItem[]>('/due-items', params),
-      api.get<CompanyMini[]>('/companies', { page: 1, limit: 200 }),
+      api.get<CompanyMini[]>('/companies', { page: 1, limit: 100 }),
     ])
       .then(([dRes, cRes]) => {
-        if (dRes.success && dRes.data) {
+        if (dRes.success && Array.isArray(dRes.data)) {
           setDueItems(dRes.data)
+          if (dRes.pagination) {
+            setTotal(dRes.pagination.total)
+            setTotalPages(dRes.pagination.totalPages)
+          }
+        } else {
+          setDueItems([])
+          setLoadError(dRes.message ?? 'Impossible de charger les échéances')
         }
-        if (cRes.success && cRes.data) {
+        if (cRes.success && Array.isArray(cRes.data)) {
           setCompanies(cRes.data)
         }
       })
+      .catch((e: unknown) => {
+        setDueItems([])
+        setLoadError(e instanceof Error ? e.message : 'Impossible de charger les échéances')
+      })
       .finally(() => setLoading(false))
+  }, [filterStatus, filterCompany, page])
+
+  useEffect(() => {
+    setPage(1)
   }, [filterStatus, filterCompany])
 
   useEffect(() => {
@@ -189,7 +210,18 @@ export function DueItemsPage() {
               </Button>
             ) : null}
           </div>
-          {dueItems.length === 0 ? (
+          {loadError ? (
+            <p className="mb-4 rounded-md border border-status-danger bg-status-dangerBg px-3 py-2 text-sm text-status-danger" role="alert">
+              {loadError}
+            </p>
+          ) : null}
+          {!loadError && total > 0 ? (
+            <p className="mb-3 text-sm text-content-muted">
+              {total} échéance{total > 1 ? 's' : ''} au total
+              {totalPages > 1 ? ` · page ${page} / ${totalPages}` : ''}
+            </p>
+          ) : null}
+          {dueItems.length === 0 && !loadError ? (
             <EmptyState
               icon={Calendar}
               title="Aucune échéance trouvée"
@@ -337,6 +369,31 @@ export function DueItemsPage() {
               </table>
             </div>
           )}
+          {!loadError && totalPages > 1 ? (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Précédent
+              </Button>
+              <span className="text-sm text-content-muted">
+                Page {page} / {totalPages}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Suivant
+              </Button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </>

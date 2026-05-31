@@ -24,6 +24,10 @@ import * as taskService from "../services/task.service";
 import { hashPassword } from "../services/auth.service";
 import type { IMonthlyAmount, IPricingOverride, JwtPayload } from "../types";
 import { logger } from "./logger";
+import { runVolumeSeed } from "./seedVolume";
+import { runEnrichmentSeed } from "./seedEnrichment";
+import { runClientDocumentsSeed } from "./seedClientDocuments";
+import { runExtraTasksSeed } from "./seedExtraTasks";
 
 const FRESH = process.argv.includes("--fresh");
 
@@ -813,6 +817,30 @@ async function run(): Promise<void> {
     logger.error("AIRequest seed section failed", { e });
   }
 
+  try {
+    await runVolumeSeed(adminUser, typeIds, FRESH);
+  } catch (e) {
+    logger.error("Volume seed section failed", { e });
+  }
+
+  try {
+    await runEnrichmentSeed(adminUser, FRESH);
+  } catch (e) {
+    logger.error("Enrichment seed section failed", { e });
+  }
+
+  try {
+    await runClientDocumentsSeed(adminUser, FRESH);
+  } catch (e) {
+    logger.error("Client documents seed section failed", { e });
+  }
+
+  try {
+    await runExtraTasksSeed(adminUser, FRESH);
+  } catch (e) {
+    logger.error("Extra tasks seed section failed", { e });
+  }
+
   const summary = {
     types: await CompanyType.countDocuments(),
     users: await User.countDocuments(),
@@ -823,7 +851,8 @@ async function run(): Promise<void> {
     payments: await mongoose.model("Payment").countDocuments(),
     documents: await DocModel.countDocuments(),
     tasks: await Task.countDocuments(),
-    ai: await AIRequest.countDocuments()
+    ai: await AIRequest.countDocuments(),
+    notifications: await mongoose.model("Notification").countDocuments()
   };
 
   logger.info("══════════════════════════");
@@ -838,6 +867,7 @@ async function run(): Promise<void> {
   logger.info(`Documents:      ${summary.documents}`);
   logger.info(`Tasks:          ${summary.tasks}`);
   logger.info(`AI Requests:    ${summary.ai}`);
+  logger.info(`Notifications:  ${summary.notifications}`);
   logger.info("══════════════════════════");
 
   await disconnectDB();

@@ -36,9 +36,9 @@ const listDueItemsQuerySchema = z
   .refine(
     (data) => {
       const lim = parseInt(data.limit, 10);
-      return lim >= 1 && lim <= 100;
+      return lim >= 1 && lim <= 500;
     },
-    { message: "limit must be between 1 and 100" }
+    { message: "limit must be between 1 and 500" }
   );
 
 const dueItemSummaryQuerySchema = z.object({
@@ -70,7 +70,7 @@ dueItemsRouter.get(
   asyncHandler(async (req, res) => {
     const q = req.query as z.infer<typeof listDueItemsQuerySchema>;
     const page = Math.max(1, parseInt(q.page, 10));
-    const limit = Math.min(100, Math.max(1, parseInt(q.limit, 10)));
+    const limit = Math.min(500, Math.max(1, parseInt(q.limit, 10)));
 
     let statusFilter: DueItemStatus | DueItemStatus[] | undefined;
     if (q.status !== undefined) {

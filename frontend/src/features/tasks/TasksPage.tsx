@@ -41,8 +41,8 @@ export function TasksPage() {
   const load = useCallback(() => {
     setLoading(true)
     void Promise.all([
-      api.get<ApiTask[]>('/tasks', { page: 1, limit: 200 }),
-      api.get<CompanyMini[]>('/companies', { page: 1, limit: 200 }),
+      api.get<ApiTask[]>('/tasks', { page: 1, limit: 100 }),
+      api.get<CompanyMini[]>('/companies', { page: 1, limit: 100 }),
     ])
       .then(([tRes, cRes]) => {
         if (tRes.success && tRes.data) {

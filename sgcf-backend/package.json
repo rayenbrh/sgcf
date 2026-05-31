@@ -7,7 +7,11 @@
     "build": "tsc --project tsconfig.json",
     "start": "node dist/server.js",
     "seed": "ts-node src/utils/seed.ts",
-    "seed:fresh": "ts-node src/utils/seed.ts --fresh"
+    "seed:fresh": "ts-node src/utils/seed.ts --fresh",
+    "seed:volume": "ts-node src/utils/seedVolumeRunner.ts",
+    "seed:enrich": "ts-node src/utils/seedEnrichmentRunner.ts",
+    "seed:documents": "ts-node src/utils/seedClientDocumentsRunner.ts",
+    "seed:tasks": "ts-node src/utils/seedExtraTasksRunner.ts"
   },
   "dependencies": {
     "argon2": "0.41.1",

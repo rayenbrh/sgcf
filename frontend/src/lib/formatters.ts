@@ -22,14 +22,14 @@ export function mongoId(value: unknown): string {
 
 export function formatAmount(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || Number.isNaN(amount)) {
-    return '0,000 DT'
+    return '0,000 TND'
   }
-  return (
-    new Intl.NumberFormat('fr-TN', {
-      minimumFractionDigits: 3,
-      maximumFractionDigits: 3,
-    }).format(amount) + ' DT'
-  )
+  return new Intl.NumberFormat('fr-TN', {
+    style: 'currency',
+    currency: 'TND',
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  }).format(amount)
 }
 
 export function formatDate(

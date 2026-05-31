@@ -104,7 +104,7 @@ export function CompanyPricingPage() {
           {(mode === 'fixed' || mode === 'custom') && (
             <>
               <div>
-                <label className="text-sm font-medium text-content-secondary">Montant mensuel (€)</label>
+                <label className="text-sm font-medium text-content-secondary">Montant mensuel (TND)</label>
                 <input
                   value={monthly}
                   onChange={(e) => setMonthly(e.target.value)}
@@ -113,7 +113,7 @@ export function CompanyPricingPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-content-secondary">Montant annuel / bilan (€)</label>
+                <label className="text-sm font-medium text-content-secondary">Montant annuel / bilan (TND)</label>
                 <input
                   value={annual}
                   onChange={(e) => setAnnual(e.target.value)}

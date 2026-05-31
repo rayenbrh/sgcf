@@ -35,6 +35,7 @@ export function DocumentsPage() {
   const [nodes, setNodes] = useState<DocNode[]>([])
   const [loading, setLoading] = useState(false)
   const [loadingCompanies, setLoadingCompanies] = useState(true)
+  const [companiesError, setCompaniesError] = useState<string | null>(null)
   const [newFolderName, setNewFolderName] = useState('')
   const [modalFolder, setModalFolder] = useState(false)
   const [dragOver, setDragOver] = useState(false)
@@ -42,11 +43,20 @@ export function DocumentsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    void api.get<CompanyMini[]>('/companies', { page: 1, limit: 200 }).then((res) => {
-      if (res.success && res.data) {
-        setCompanies(res.data)
-      }
-    }).finally(() => setLoadingCompanies(false))
+    setCompaniesError(null)
+    void api
+      .get<CompanyMini[]>('/companies', { page: 1, limit: 100 })
+      .then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setCompanies(res.data)
+        } else {
+          setCompaniesError(res.message ?? 'Impossible de charger les sociétés')
+        }
+      })
+      .catch((e: unknown) => {
+        setCompaniesError(e instanceof Error ? e.message : 'Impossible de charger les sociétés')
+      })
+      .finally(() => setLoadingCompanies(false))
   }, [])
 
   const loadNodes = useCallback(() => {
@@ -159,6 +169,11 @@ export function DocumentsPage() {
           <Card className="w-64 shrink-0">
             <CardContent className="p-3">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-content-muted">Sociétés</p>
+              {companiesError ? (
+                <p className="rounded-md border border-status-danger bg-status-dangerBg px-2 py-2 text-xs text-status-danger" role="alert">
+                  {companiesError}
+                </p>
+              ) : null}
               <ul className="space-y-0.5">
                 {companies.map((c) => {
                   const id = mongoId(c._id)
