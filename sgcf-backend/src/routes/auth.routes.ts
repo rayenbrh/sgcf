@@ -57,6 +57,20 @@ const changePasswordSchema = z
     message: "Passwords do not match"
   });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().email()
+});
+
+const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1),
+    newPassword: z.string().min(8),
+    confirmPassword: z.string().min(8)
+  })
+  .refine((data) => data.confirmPassword === data.newPassword, {
+    message: "Passwords do not match"
+  });
+
 export const authRouter = Router();
 
 authRouter.post(
@@ -139,6 +153,27 @@ authRouter.patch(
     const body = req.body as z.infer<typeof patchMeSchema>;
     const user = await userService.updateOwnProfile(req.user!.userId, body);
     sendSuccess(res, user);
+  })
+);
+
+authRouter.post(
+  "/forgot-password",
+  validate(forgotPasswordSchema),
+  asyncHandler(async (req, res) => {
+    const { email } = req.body as z.infer<typeof forgotPasswordSchema>;
+    await authService.requestPasswordReset(email);
+    // Always return 200 to prevent email enumeration
+    sendNoContent(res);
+  })
+);
+
+authRouter.post(
+  "/reset-password",
+  validate(resetPasswordSchema),
+  asyncHandler(async (req, res) => {
+    const { token, newPassword } = req.body as z.infer<typeof resetPasswordSchema>;
+    await authService.resetPassword(token, newPassword);
+    sendNoContent(res);
   })
 );
 

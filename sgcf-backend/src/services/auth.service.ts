@@ -6,8 +6,9 @@ import jwt from "jsonwebtoken";
 import { config } from "../config/env";
 import { RefreshToken } from "../models/RefreshToken";
 import { IUserDocument, User } from "../models/User";
+import { sendEmail } from "./email.service";
 import { JwtPayload } from "../types";
-import { UnauthorizedError } from "../utils/errors";
+import { BadRequestError, UnauthorizedError } from "../utils/errors";
 
 const JWT_ISSUER = "sgcf";
 
@@ -142,4 +143,49 @@ export const logout = async (rawRefreshToken: string): Promise<void> => {
 
 export const logoutAll = async (userId: string): Promise<void> => {
   await RefreshToken.updateMany({ userId }, { $set: { isRevoked: true } });
+};
+
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  const normalizedEmail = email.toLowerCase().trim();
+  const user = await User.findOne({ email: normalizedEmail });
+  // Always return success to prevent email enumeration
+  if (!user || !user.isActive) {
+    return;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+  const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+  user.passwordResetToken = tokenHash;
+  user.passwordResetExpires = expires;
+  await user.save();
+
+  const frontendOrigin = config.cors.allowedOrigins[0] ?? "http://localhost:5173";
+  const resetUrl = `${frontendOrigin}/reset-password?token=${rawToken}`;
+  await sendEmail({
+    to: user.email,
+    subject: "SGCF — Réinitialisation de mot de passe",
+    html: `<p>Bonjour ${user.name},</p><p>Cliquez sur le lien suivant pour réinitialiser votre mot de passe (valable 1 heure) :</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>Si vous n'avez pas demandé cette réinitialisation, ignorez cet email.</p>`
+  });
+};
+
+export const resetPassword = async (rawToken: string, newPassword: string): Promise<void> => {
+  const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+  const user = await User.findOne({
+    passwordResetToken: tokenHash,
+    passwordResetExpires: { $gt: new Date() }
+  });
+
+  if (!user) {
+    throw new BadRequestError("Token invalide ou expiré");
+  }
+
+  user.passwordHash = await hashPassword(newPassword);
+  user.passwordResetToken = null;
+  user.passwordResetExpires = null;
+  await user.save();
+
+  // Revoke all refresh tokens for security
+  await RefreshToken.updateMany({ userId: user._id }, { $set: { isRevoked: true } });
 };

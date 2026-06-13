@@ -10,6 +10,8 @@ export interface IUserDocument extends Document {
   isActive: boolean;
   clientId: mongoose.Types.ObjectId | null;
   lastLoginAt: Date | null;
+  passwordResetToken: string | null;
+  passwordResetExpires: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,13 +40,17 @@ const userSchema = new Schema<IUserDocument>(
       default: null,
       sparse: true
     },
-    lastLoginAt: { type: Date, default: null }
+    lastLoginAt: { type: Date, default: null },
+    passwordResetToken: { type: String, default: null },
+    passwordResetExpires: { type: Date, default: null }
   },
   {
     timestamps: true,
     toJSON: {
       transform: (_doc, ret: Record<string, unknown>): void => {
         delete ret.passwordHash;
+        delete ret.passwordResetToken;
+        delete ret.passwordResetExpires;
         delete ret.__v;
       }
     }

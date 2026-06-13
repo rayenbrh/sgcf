@@ -185,6 +185,9 @@ export const createCompany = async (
     throw new AppError("Company creation failed", 500);
   }
 
+  // Save clientId string BEFORE populate() replaces the ObjectId with a populated document
+  const clientIdStr = (company.clientId as mongoose.Types.ObjectId).toString();
+
   await company.populate([
     { path: "typeId", select: "name fiscalCalendar" },
     { path: "clientId", select: "firstName lastName email" }
@@ -192,7 +195,7 @@ export const createCompany = async (
 
   try {
     const { createDefaultFolders } = require("./document.service") as typeof import("./document.service");
-    await createDefaultFolders(String(company._id), String(company.clientId), createdByUserId);
+    await createDefaultFolders(String(company._id), clientIdStr, createdByUserId);
   } catch (err: unknown) {
     logger.warn("Failed to create default folders", { err });
   }

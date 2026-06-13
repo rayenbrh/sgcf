@@ -10,7 +10,7 @@ import { mongoId } from '@/lib/formatters'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
 
-const DOC_TYPES = [
+const ALL_DOC_TYPES = [
   { id: 'report' as const, label: 'Rapport' },
   { id: 'invoice' as const, label: 'Facture' },
   { id: 'quote' as const, label: 'Devis' },
@@ -18,6 +18,7 @@ const DOC_TYPES = [
   { id: 'letter' as const, label: 'Courrier' },
   { id: 'custom' as const, label: 'Personnalisé' },
 ]
+const CLIENT_DOC_TYPES = ALL_DOC_TYPES.filter((t) => t.id === 'report' || t.id === 'letter')
 
 interface AIRequestRow {
   _id: string
@@ -36,7 +37,7 @@ export function AIStudioPage() {
   const user = useAuthStore((s) => s.user)
   const { isMobile } = useBreakpoint()
   const [companies, setCompanies] = useState<CompanyMini[]>([])
-  const [documentType, setDocumentType] = useState<(typeof DOC_TYPES)[number]['id']>('report')
+  const [documentType, setDocumentType] = useState<(typeof ALL_DOC_TYPES)[number]['id']>('report')
   const [prompt, setPrompt] = useState('')
   const [companyId, setCompanyId] = useState('')
   const [output, setOutput] = useState('')
@@ -162,7 +163,7 @@ export function AIStudioPage() {
             <CardContent className="p-5">
               <h3 className="font-semibold text-content-primary">Type de document</h3>
               <div className="mt-4 space-y-1">
-                {DOC_TYPES.map((t) => (
+                {(isClient ? CLIENT_DOC_TYPES : ALL_DOC_TYPES).map((t) => (
                   <button
                     key={t.id}
                     type="button"

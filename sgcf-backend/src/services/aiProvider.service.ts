@@ -129,6 +129,61 @@ async function callOpenAI(prompt: string): Promise<LLMResponse> {
   };
 }
 
+async function callOpenRouter(prompt: string): Promise<LLMResponse> {
+  const model = config.ai.modelOpenrouter;
+  const body = JSON.stringify({
+    model,
+    max_tokens: config.ai.maxTokens,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: prompt }
+    ]
+  });
+
+  const MAX_RETRIES = 3;
+  const RETRY_DELAY_MS = 5000;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.ai.openrouterKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://sgcf.app",
+        "X-Title": "SGCF AI Studio"
+      },
+      body
+    });
+
+    if (res.status === 429 && attempt < MAX_RETRIES) {
+      const retryAfter = Number(res.headers.get("Retry-After") ?? 0);
+      const delay = retryAfter > 0 ? retryAfter * 1000 : RETRY_DELAY_MS * attempt;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      continue;
+    }
+
+    if (!res.ok) {
+      const errorBody = await readErrorBody(res);
+      throw new AppError(`OpenRouter API error: ${res.status} ${errorBody}`, 502);
+    }
+
+    const data = (await res.json()) as OpenAIChatResponse;
+    const text = data.choices[0]?.message?.content;
+    if (text === undefined || text === "") {
+      throw new AppError("OpenRouter API returned empty content", 502);
+    }
+
+    return {
+      text,
+      tokensUsed: data.usage?.total_tokens ?? 0,
+      provider: "openrouter",
+      model
+    };
+  }
+
+  throw new AppError("OpenRouter API unavailable after retries", 502);
+}
+
 async function callMistral(prompt: string): Promise<LLMResponse> {
   const model = config.ai.modelMistral;
   const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
@@ -178,6 +233,9 @@ export async function generateLatex(prompt: string): Promise<LLMResponse> {
     if (p === "mistral") {
       return await callMistral(prompt);
     }
+    if (p === "openrouter") {
+      return await callOpenRouter(prompt);
+    }
     throw new AppError(`Unknown AI provider: ${p}`, 500);
   } catch (err: unknown) {
     if (err instanceof AppError) {
@@ -198,6 +256,9 @@ export function getProviderInfo(): { provider: string; model: string } {
   }
   if (p === "mistral") {
     return { provider: p, model: config.ai.modelMistral };
+  }
+  if (p === "openrouter") {
+    return { provider: p, model: config.ai.modelOpenrouter };
   }
   return { provider: p, model: "" };
 }

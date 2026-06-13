@@ -165,7 +165,7 @@ export function Sidebar({ state }: { state: SidebarState }) {
   return (
     <aside
       className={cn(
-        'sidebar-glass hidden shrink-0 flex-col border-r border-white/10 text-sidebar-text md:flex',
+        'sidebar-glass sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/10 text-sidebar-text md:flex',
         widthClass
       )}
     >

@@ -92,10 +92,17 @@ async function compileToPdf(latexCode: string): Promise<Buffer | null> {
     await fs.mkdir(tempDir, { recursive: true });
     const texFile = path.join(tempDir, "document.tex");
     await fs.writeFile(texFile, latexCode, "utf8");
-    await runLatex(tempDir, texFile);
-    await runLatex(tempDir, texFile);
+    // pdflatex exits non-zero even when it produces a valid PDF (e.g. recoverable errors).
+    // Run twice for cross-references, ignore exit code — success is determined by PDF existence.
+    await runLatex(tempDir, texFile).catch(() => {});
+    await runLatex(tempDir, texFile).catch(() => {});
     const pdfPath = path.join(tempDir, "document.pdf");
-    return await fs.readFile(pdfPath);
+    try {
+      return await fs.readFile(pdfPath);
+    } catch {
+      logger.error("LaTeX compilation produced no PDF output");
+      return null;
+    }
   } catch (err) {
     logger.error("LaTeX compilation failed", { err });
     return null;

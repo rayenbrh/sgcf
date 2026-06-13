@@ -43,9 +43,11 @@ export const config = Object.freeze({
     anthropicKey: get("ANTHROPIC_API_KEY", ""),
     openaiKey: get("OPENAI_API_KEY", ""),
     mistralKey: get("MISTRAL_API_KEY", ""),
+    openrouterKey: get("OPENROUTER_API_KEY", ""),
     modelAnthropic: get("AI_MODEL_ANTHROPIC", "claude-sonnet-4-20250514"),
     modelOpenai: get("AI_MODEL_OPENAI", "gpt-4o"),
     modelMistral: get("AI_MODEL_MISTRAL", "mistral-large-latest"),
+    modelOpenrouter: get("AI_MODEL_OPENROUTER", "mistralai/mistral-7b-instruct:free"),
     maxTokens: parseNumber(get("AI_MAX_TOKENS", "4096"), "AI_MAX_TOKENS")
   },
   latex: {

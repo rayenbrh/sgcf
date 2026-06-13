@@ -1,9 +1,15 @@
 import path from "node:path";
+import os from "node:os";
+import fs from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 import { Router } from "express";
 import type { Request } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
+
+import { config } from "../config/env";
 
 import { auditLog } from "../middleware/audit.middleware";
 import { requireAuth } from "../middleware/auth.middleware";
@@ -168,24 +174,47 @@ aiStudioRouter.get(
       throw new BadRequestError("Invalid ID format");
     }
     const aiRequest = await aiStudioService.getAIRequestById(id, req.user!);
-    if (!aiRequest.pdfDocumentId) {
-      sendError(
-        res,
-        "No PDF available. LaTeX compilation may not be enabled or compilation failed.",
-        404
-      );
+
+    // If saved to GED, serve from there
+    if (aiRequest.pdfDocumentId) {
+      const pdfRef = aiRequest.pdfDocumentId;
+      const pdfId =
+        pdfRef instanceof mongoose.Types.ObjectId
+          ? pdfRef.toString()
+          : String((pdfRef as { _id: mongoose.Types.ObjectId })._id);
+      const { filePath, document } = await documentService.downloadFile(pdfId, req.user!);
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${document.name}"`);
+      res.sendFile(path.resolve(filePath));
       return;
     }
-    const pdfRef = aiRequest.pdfDocumentId;
-    const pdfId =
-      pdfRef instanceof mongoose.Types.ObjectId
-        ? pdfRef.toString()
-        : String((pdfRef as { _id: mongoose.Types.ObjectId })._id);
-    const { filePath, document } = await documentService.downloadFile(pdfId, req.user!);
-    const absolute = path.resolve(filePath);
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${document.name}"`);
-    res.sendFile(absolute);
+
+    // Recompile on-demand from stored LaTeX
+    if (!aiRequest.latexOutput || config.latex.engine === "none") {
+      sendError(res, "No PDF available. LaTeX compilation not enabled.", 404);
+      return;
+    }
+
+    const execFileAsync = promisify(execFile);
+    const tempDir = path.join(os.tmpdir(), `sgcf-pdf-${String(aiRequest._id)}`);
+    try {
+      await fs.mkdir(tempDir, { recursive: true });
+      const texFile = path.join(tempDir, "document.tex");
+      await fs.writeFile(texFile, aiRequest.latexOutput, "utf8");
+      const args = ["-interaction=nonstopmode", "-output-directory", tempDir, "document.tex"];
+      await execFileAsync(config.latex.engine, args, { cwd: tempDir, timeout: 30000 }).catch(() => {});
+      await execFileAsync(config.latex.engine, args, { cwd: tempDir, timeout: 30000 }).catch(() => {});
+      const pdfPath = path.join(tempDir, "document.pdf");
+      const pdfBuffer = await fs.readFile(pdfPath);
+      const filename = `${aiRequest.documentType}-${String(aiRequest._id)}.pdf`;
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.send(pdfBuffer);
+    } catch {
+      sendError(res, "PDF compilation failed", 500);
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    }
   })
 );
 

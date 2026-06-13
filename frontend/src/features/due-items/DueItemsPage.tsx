@@ -253,7 +253,7 @@ export function DueItemsPage() {
                       <Badge status={d.status}>{statusLabels[d.status] ?? d.status}</Badge>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {d.status === 'pending' ? (
+                      {(d.status === 'pending' || d.status === 'overdue') ? (
                         <Button
                           type="button"
                           size="sm"
@@ -315,7 +315,7 @@ export function DueItemsPage() {
                 <tbody>
                   {dueItems.map((d) => {
                     const id = mongoId(d._id)
-                    const canSelect = d.status === 'pending'
+                    const canSelect = d.status === 'pending' || d.status === 'overdue'
                     return (
                       <tr key={id} className="border-b border-border last:border-0 hover:bg-app-hover">
                         <td className="px-4 py-3">
@@ -339,7 +339,7 @@ export function DueItemsPage() {
                           <Badge status={d.status}>{statusLabels[d.status] ?? d.status}</Badge>
                         </td>
                         <td className="px-4 py-3">
-                          {d.status === 'pending' ? (
+                          {(d.status === 'pending' || d.status === 'overdue') ? (
                             <button
                               type="button"
                               onClick={() => void handleMarkReady(id)}

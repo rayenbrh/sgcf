@@ -72,6 +72,8 @@ export function AdminUsersPage() {
   const [search, setSearch] = useState('')
   const [confirmSuspend, setConfirmSuspend] = useState<string | null>(null)
   const [suspendLoading, setSuspendLoading] = useState(false)
+  const [confirmReactivate, setConfirmReactivate] = useState<string | null>(null)
+  const [reactivateLoading, setReactivateLoading] = useState(false)
 
   const {
     register,
@@ -157,6 +159,20 @@ export function AdminUsersPage() {
     }
   }
 
+  const handleReactivate = async (id: string): Promise<void> => {
+    setReactivateLoading(true)
+    try {
+      await api.post(`/users/${id}/reactivate`, {})
+      toast('success', 'Utilisateur réactivé')
+      setConfirmReactivate(null)
+      load()
+    } catch {
+      toast('error', 'Action impossible')
+    } finally {
+      setReactivateLoading(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="p-4 space-y-4">
@@ -226,7 +242,11 @@ export function AdminUsersPage() {
                           <button type="button" onClick={() => setConfirmSuspend(u.id)} className="text-status-danger hover:underline">
                             Désactiver
                           </button>
-                        ) : null}
+                        ) : (
+                          <button type="button" onClick={() => setConfirmReactivate(u.id)} className="text-status-success hover:underline">
+                            Réactiver
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -294,6 +314,19 @@ export function AdminUsersPage() {
         message="Êtes-vous sûr de vouloir désactiver cet utilisateur ?"
         confirmLabel="Désactiver"
         isLoading={suspendLoading}
+      />
+      <ConfirmDialog
+        open={!!confirmReactivate}
+        onClose={() => setConfirmReactivate(null)}
+        onConfirm={() => {
+          if (confirmReactivate) {
+            void handleReactivate(confirmReactivate)
+          }
+        }}
+        title="Réactiver l'utilisateur"
+        message="Êtes-vous sûr de vouloir réactiver cet utilisateur ?"
+        confirmLabel="Réactiver"
+        isLoading={reactivateLoading}
       />
     </>
   )
